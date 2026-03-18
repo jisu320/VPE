@@ -4,7 +4,7 @@
  *
  * 처리 파이프라인:
  *   원본 → Grayscale → Resize(640×360) → CenterCrop(360×270)
- *        → Resize(160×120) → /255.0f → forward_vp() → pred_py(0.5 offset)
+ *        → Resize(160×120) → /255.0f → IeveVPE_forward_vp() → pred_py(수평선 비율)
  *        → 좌표 역변환 → 시각화/저장
  *
  * 의존성: OpenCV 4.x
@@ -21,7 +21,7 @@
 #include <filesystem>
 
 extern "C" {
-#include "ieve_vp_model.h"
+#include "ieve_vpe_model.h"
 }
 
 /* ===== 상수 ===== */
@@ -105,16 +105,15 @@ int main(int argc, char* argv[]) {
             }
         }
 
-        /* ---- Step 6: 추론 ---- */
+        /* ---- Step 6: 추론 (VPE는 출력에 이미 +0.5 적용되어 비율로 나옴) ---- */
         float pred_py = 0.0f;
-        forward_vp(vp_input, &pred_py);
+        IeveVPE_forward_vp(vp_input, &pred_py);
 
         /* ---- Step 7: 좌표 역변환 ----
-         *  pred_py : 0.5 기준 offset
-         *  실제 정규화 y (crop 내) = 0.5 + pred_py
-         *  640×360 기준 절대 y    = norm_y * CROP_H + CROP_Y
+         *  pred_py : crop 내 수평선 정규화 y 비율 (0~1, VPE가 이미 비율로 출력)
+         *  640×360 기준 절대 y = norm_y * CROP_H + CROP_Y
          */
-        float norm_y_in_crop = 0.0f + pred_py;
+        float norm_y_in_crop = pred_py;
         /* 범위 클램프 */
         if (norm_y_in_crop < 0.0f) norm_y_in_crop = 0.0f;
         if (norm_y_in_crop > 1.0f) norm_y_in_crop = 1.0f;
@@ -127,13 +126,13 @@ int main(int argc, char* argv[]) {
         float rel_x = (float)vp_x / (float)DST_W;
         float rel_y = (float)vp_y / (float)DST_H;
 
-        std::printf("[%s]  pred_py_offset=% .4f  VP=(%3d, %3d)  rel=(%.4f, %.4f)\n",
+        std::printf("[%s]  pred_py(ratio)=%.4f  VP=(%3d, %3d)  rel=(%.4f, %.4f)\n",
                     stem.c_str(), pred_py, vp_x, vp_y, rel_x, rel_y);
 
         /* ---- 결과를 하나의 파일에 추가 ---- */
         result_out << "image            : " << stem << "\n"
-                   << "model_output_raw : " << pred_py    << "   # forward_vp() 순수 출력값\n"
-                   << "pred_py_offset   : " << pred_py    << "\n"
+                   << "model_output_raw : " << pred_py    << "   # IeveVPE_forward_vp() 출력 (수평선 비율)\n"
+                   << "pred_py_ratio    : " << pred_py    << "\n"
                    << "vp_pixel_x       : " << vp_x        << "\n"
                    << "vp_pixel_y       : " << vp_y        << "\n"
                    << "vp_rel_x         : " << rel_x      << "\n"

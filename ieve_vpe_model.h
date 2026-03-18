@@ -38,7 +38,7 @@ extern "C" {
 #define MAX_BUF_SIZE (C1_OUT * F1_H * F1_W)
 
 /* 추론 메인 함수 */
-void forward_vp(const float* img_in, float* py_out);
+void IeveVPE_forward_vp(const float* img_in, float* py_out);
 
 #ifdef __cplusplus
 }

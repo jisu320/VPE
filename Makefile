@@ -11,8 +11,8 @@ OPENCV_PKG ?= opencv4
 CV_CFLAGS  := $(shell pkg-config --cflags $(OPENCV_PKG))
 CV_LIBS    := $(shell pkg-config --libs $(OPENCV_PKG))
 
-# 소스
-C_SRCS    := ieve_vp_model.c ieve_vp_weights.c
+# 소스 (VPE: ieve_vpe_model.c, 가중치는 ieve_vpe_weights.h에 포함)
+C_SRCS    := ieve_vpe_model.c
 CXX_SRCS  := test_vp.cpp
 OBJS      := $(C_SRCS:%.c=$(BUILD)/%.o) $(CXX_SRCS:%.cpp=$(BUILD)/%.o)
 

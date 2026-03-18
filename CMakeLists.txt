@@ -14,15 +14,14 @@ find_package(OpenCV 4 REQUIRED)
 message(STATUS "OpenCV version: ${OpenCV_VERSION}")
 message(STATUS "OpenCV include: ${OpenCV_INCLUDE_DIRS}")
 
-# 실행 파일
+# 실행 파일 (VPE 모델: ieve_vpe_model.c + ieve_vpe_weights.h)
 add_executable(test_vp
     test_vp.cpp
-    ieve_vp_model.c
-    ieve_vp_weights.c
+    ieve_vpe_model.c
 )
 
 target_include_directories(test_vp PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}   # vp_model.h 래퍼 위치
+    ${CMAKE_CURRENT_SOURCE_DIR}
     ${OpenCV_INCLUDE_DIRS}
 )
 
