@@ -21,9 +21,11 @@ CFLAGS    := -std=c11 -Wall -O2 -I. $(CV_CFLAGS)
 CXXFLAGS  := -std=c++17 -Wall -O2 -I. $(CV_CFLAGS)
 LDFLAGS   := $(CV_LIBS) -lm
 
-.PHONY: all clean dirs
+.PHONY: all build clean dirs run
 
-all: dirs $(BUILD)/$(TARGET)
+all: build run
+
+build: dirs $(BUILD)/$(TARGET)
 	@mkdir -p $(BUILD)/src $(BUILD)/result
 	@echo "빌드 완료: $(BUILD)/$(TARGET)"
 
@@ -42,5 +44,5 @@ $(BUILD)/%.o: %.cpp
 clean:
 	rm -rf $(BUILD)
 
-run: all
+run: build
 	./$(BUILD)/$(TARGET)
