@@ -1,0 +1,56 @@
+{
+        process_image_y_refined(src_y, width, height, src);
+        float pred_py = 0.5f;             // 결과값 저장 변수
+        {
+            /* --- Vanishing Point 추론 시작 --- */
+            static float vp_input[160 * 120]; // 모델 입력 버퍼 (정규화된 float)
+            
+
+            // 2. 리사이즈(320x240 -> 160x120) 및 정규화(0~255 -> 0.0~1.0)
+            // src가 unsigned char (uint8_t) 타입의 320x240 평면 구조라고 가정합니다.
+            for (int y = 0; y < 120; y++) {
+                for (int x = 0; x < 160; x++) {
+                    // 원본 이미지(320x240)에서 2배수 좌표의 픽셀을 가져옴 (Nearest Neighbor)
+                    // src[ (y*2) * 320 + (x*2) ]
+                    unsigned char pixel_val = src[(y << 1) * 320 + (x << 1)];
+                    
+                    // 0.0 ~ 1.0 사이로 정규화하여 저장
+                    vp_input[y * 160 + x] = (float)pixel_val / 255.0f;
+                }
+            }
+
+            // 3. 모델 추론 함수 호출 (C 버전 forward)
+            forward_vp(vp_input, &pred_py);
+
+            // 4. 결과값 확인 (디버그용)
+            // pred_py는 0.3~0.7 사이의 수평선 높이 비율값입니다.
+            // printf("[VP] Predicted py: %.4f\n", pred_py);
+
+            /* --- 이후 pred_py 값을 사용하여 화면에 선을 그리는 로직 추가 가능 --- */
+        }
+
+        // 1. 결과 이미지 생성을 위해 그레이스케일을 컬러로 변환 (선 색상 표현용)
+        cv::Mat debug_img(240, 320, CV_8UC1, src);
+        cv::Mat color_debug;
+        cv::cvtColor(debug_img, color_debug, cv::COLOR_GRAY2BGR);
+
+        // 2. pred_py 비율을 240 해상도 픽셀 좌표로 변환
+        // 예: pred_py가 0.5이면 240 * 0.5 = 120 라인
+        int line_y = (int)(pred_py * 240.0f);
+
+        // 안전을 위한 예외 처리 (이미지 범위를 벗어나지 않도록)
+        if (line_y < 0) line_y = 0;
+        if (line_y >= 240) line_y = 239;
+
+        // 3. 수평선 그리기 (BGR: 초록색(0, 255, 0), 두께 2)
+        cv::line(color_debug, cv::Point(0, line_y), cv::Point(319, line_y), cv::Scalar(0, 255, 0), 2);
+
+        // 4. 상단에 현재 추론값 텍스트 표시
+        char text[50];
+        sprintf(text, "VP Py: %.3f", pred_py);
+        cv::putText(color_debug, text, cv::Point(10, 25), cv::FONT_HERSHEY_SIMPLEX, 0.6, cv::Scalar(0, 255, 255), 1);
+
+        // 5. 최종 결과 출력
+        cv::imshow("Final 320x240 Result", color_debug);
+        cv::waitKey(10);
+    }
